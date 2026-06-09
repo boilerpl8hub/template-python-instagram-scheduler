@@ -1,0 +1,17 @@
+# Reusable notification snippets — include in .gitlab-ci.yml as needed.
+# Variables required: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+# Optional: BALE_BOT_TOKEN, BALE_CHAT_ID
+
+.notify_telegram: &notify_telegram
+  script:
+    - |
+      curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+        -d chat_id="$TELEGRAM_CHAT_ID" \
+        -d text="$NOTIFY_MESSAGE"
+
+.notify_bale: &notify_bale
+  script:
+    - |
+      curl -s -X POST "https://tapi.bale.ai/bot$BALE_BOT_TOKEN/sendMessage" \
+        -d chat_id="$BALE_CHAT_ID" \
+        -d text="$NOTIFY_MESSAGE"

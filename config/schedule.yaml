@@ -1,0 +1,9 @@
+# Posting schedule — add one entry per daily post time.
+# Times are in the timezone set via TIMEZONE env var (default: UTC).
+schedule:
+  - name: morning_post
+    hour: 9
+    minute: 0
+  - name: evening_post
+    hour: 20
+    minute: 0

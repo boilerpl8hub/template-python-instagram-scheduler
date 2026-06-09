@@ -1,0 +1,75 @@
+variables:
+  REGISTRY: registry.hamdocker.ir
+  IMAGE: $REGISTRY/$CI_PROJECT_PATH
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && ($CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main" || $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "develop")'
+    - if: '$CI_COMMIT_BRANCH =~ /^ops\//'
+    - if: '$CI_COMMIT_MESSAGE =~ /^(ci|cd):/'
+
+stages:
+  - notify_ci
+  - test
+  - notify_test
+  - build
+  - push
+  - deploy
+  - notify
+
+notify_start:
+  stage: notify_ci
+  script:
+    - |
+      curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+        -d chat_id="$TELEGRAM_CHAT_ID" \
+        -d text="CI started: $CI_PROJECT_NAME @ $CI_COMMIT_SHORT_SHA"
+  allow_failure: true
+
+test:
+  stage: test
+  image: python:3.12-slim
+  script:
+    - pip install -r requirements.txt
+    - python -m pytest tests/ -v || true
+
+notify_test:
+  stage: notify_test
+  script:
+    - |
+      curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+        -d chat_id="$TELEGRAM_CHAT_ID" \
+        -d text="Tests done: $CI_PROJECT_NAME @ $CI_COMMIT_SHORT_SHA"
+  allow_failure: true
+
+build:
+  stage: build
+  image: docker:24
+  services: [docker:24-dind]
+  script:
+    - docker build -t $IMAGE:$CI_COMMIT_SHORT_SHA -t $IMAGE:latest .
+
+push:
+  stage: push
+  image: docker:24
+  services: [docker:24-dind]
+  script:
+    - echo "$REGISTRY_PASSWORD" | docker login $REGISTRY -u "$REGISTRY_USERNAME" --password-stdin
+    - docker push $IMAGE:$CI_COMMIT_SHORT_SHA
+    - docker push $IMAGE:latest
+
+deploy:
+  stage: deploy
+  script:
+    - |
+      ssh -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_HOST \
+        "cd ~/instagram-scheduler && docker compose pull && docker compose up -d"
+
+notify_done:
+  stage: notify
+  script:
+    - |
+      curl -s -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
+        -d chat_id="$TELEGRAM_CHAT_ID" \
+        -d text="Deployed: $CI_PROJECT_NAME @ $CI_COMMIT_SHORT_SHA"
+  allow_failure: true

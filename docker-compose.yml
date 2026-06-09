@@ -1,0 +1,8 @@
+services:
+  scheduler:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./content:/app/content
+      - ./config:/app/config

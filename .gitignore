@@ -1,0 +1,16 @@
+.env
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+.pytest_cache/
+content/videos/*.mp4
+content/videos/*.mov
+content/videos/*.avi
+content/videos/*.mkv
+content/music/*.mp3
+content/music/*.wav
+content/music/*.m4a
